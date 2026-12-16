@@ -5,7 +5,7 @@ An Outlook-friendly HTML email signature with clickable links and buttons, built
 **Live preview:** https://sburbo42.github.io/email-signature/
 ![Email signature displayed in an Outlook test email](screenshot.png)
 
-## Features
+## HTML preview features
 
 - Initials badge, name, title, and contact links
 - Three clickable buttons (View Portfolio, GitHub, LinkedIn)
@@ -45,3 +45,51 @@ Open `index.html` and look for comments that start with `EDIT`. Each one marks a
 - **Buttons:** the button text and the `href` link on each one
 
 To change the brand color, replace every instance of `#5B3FA8` with your new color.
+
+## Generate a classic Outlook signature with PowerShell
+
+On Windows, edit `SignatureSettings.xml`, then run in PowerShell:
+
+```powershell
+.\Create-OutlookSignature.ps1
+```
+
+In `Offline` mode, set the first name, last name, email and optional display name,
+title and phone in the XML. If display name is empty, the first and last names
+are combined. In `Online` mode, the current Windows user is looked up in Active
+Directory; name, title and email come from AD, and the phone is the AD mobile
+number or, if absent, telephone number. First name, last name and email are
+required in both modes; phone and title may be blank. Online mode requires
+access to a domain and the Windows Directory Services APIs; it does not fall
+back to the offline values.
+
+Set the six-digit hex colors and edit, add or remove `Button` elements to
+configure their labels and HTTP(S) URLs. Set `Avatar/Type` to `Initials` for the
+first letters of the first and last names, or to `Logo` for an image. Some
+Outlook versions render the initials badge square rather than round.
+
+To use a logo, generate encrypted XML content **as the Windows user who will
+run the script**, on that user's computer:
+
+```powershell
+.\Create-OutlookSignature.ps1 -EncryptLogoPath C:\path\logo.png
+```
+
+Paste the resulting text into `Avatar/EncryptedLogo` and set `Avatar/Type` to
+`Logo`. PNG, JPEG and GIF are supported. The XML contains Windows DPAPI
+CurrentUser-protected image bytes, not a portable encryption format: another
+user or computer normally cannot decrypt them. Create the encrypted value
+separately for each user. The generated signature also stores the decrypted
+image in its Outlook signature assets folder so Outlook can include it in
+outgoing messages; encryption does not conceal it from recipients.
+
+The script writes `EmailSignature.htm` (or the configured signature name) to
+both `%APPDATA%\Microsoft\Signatures` and `%APPDATA%\Microsoft\Signaturer`,
+along with any logo assets, and enables Outlook 2013/2016's **Send Pictures With
+Document** setting for the current user. Select the signature in classic
+Outlook's signature settings; the script does not make it the default. New
+Outlook and Outlook on the web do not use these local signature files.
+
+Use `-ConfigPath` to select another XML file. For a preview or automated test,
+use `-OutputDirectory <path> -SkipRegistry` to write to a single directory
+without changing the registry.

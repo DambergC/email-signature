@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SignatureSettings>
+  <SignatureName>EmailSignature</SignatureName>
+  <!-- Offline uses the values below. Online reads the current user from Active Directory. -->
+  <Mode>Offline</Mode>
+  <Offline>
+    <FirstName>Jane</FirstName>
+    <LastName>Doe</LastName>
+    <DisplayName>Jane Doe</DisplayName>
+    <Title>Consultant</Title>
+    <Email>jane@example.com</Email>
+    <Phone>+1 555 0100</Phone>
+  </Offline>
+  <Colors>
+    <Accent>#5B3FA8</Accent>
+    <Text>#333333</Text>
+    <Heading>#222222</Heading>
+    <Muted>#777777</Muted>
+    <Background>#FFFFFF</Background>
+    <ButtonText>#FFFFFF</ButtonText>
+  </Colors>
+  <!-- Use Initials or Logo. Logo requires an encrypted PNG, JPEG or GIF below. -->
+  <Avatar>
+    <Type>Initials</Type>
+    <EncryptedLogo></EncryptedLogo>
+  </Avatar>
+  <Buttons>
+    <Button><Name>Website</Name><Url>https://example.com/</Url></Button>
+    <Button><Name>LinkedIn</Name><Url>https://www.linkedin.com/</Url></Button>
+  </Buttons>
+</SignatureSettings>
