@@ -202,8 +202,21 @@ if ($OutputDirectory) {
     $directories = @($OutputDirectory)
 }
 else {
-    if (-not $env:APPDATA) { throw 'APPDATA is not set; specify -OutputDirectory.' }
-    $directories = @((Join-Path $env:APPDATA 'Microsoft\Signatures'), (Join-Path $env:APPDATA 'Microsoft\Signaturer'))
+    $location = [string]$config.Output.Location
+    if ([string]::IsNullOrWhiteSpace($location)) { $location = 'Script' }
+    switch ($location.Trim()) {
+        'Script' { $directories = @($PSScriptRoot) }
+        'Outlook' {
+            if (-not $env:APPDATA) { throw 'APPDATA is not set; cannot use the Outlook output location.' }
+            $directories = @((Join-Path $env:APPDATA 'Microsoft\Signatures'), (Join-Path $env:APPDATA 'Microsoft\Signaturer'))
+        }
+        'Custom' {
+            $path = Get-RequiredValue ([string]$config.Output.CustomPath) 'Output.CustomPath'
+            if (-not [System.IO.Path]::IsPathRooted($path)) { $path = Join-Path $PSScriptRoot $path }
+            $directories = @($path)
+        }
+        default { throw "Output.Location must be 'Script', 'Outlook', or 'Custom'." }
+    }
 }
 foreach ($directory in $directories) {
     $directory = (New-Item -Path $directory -ItemType Directory -Force).FullName

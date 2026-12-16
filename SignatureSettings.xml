@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <SignatureSettings>
   <SignatureName>EmailSignature</SignatureName>
+  <!-- Script writes beside the script; Outlook uses the current user's profile; Custom uses CustomPath. -->
+  <Output>
+    <Location>Script</Location>
+    <CustomPath></CustomPath>
+  </Output>
   <!-- Offline uses the values below. Online reads the current user from Active Directory. -->
   <Mode>Offline</Mode>
   <Offline>
