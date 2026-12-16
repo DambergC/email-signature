@@ -15,16 +15,17 @@ Author - Peter Löfgren
 
 #Find the User and all values
 $UserName = $env:username
-$Logo = "Trivselhus.png"
-$SignatureName = "MaintAid_Trivselhus"
-$reklambild1 = "1.png"
-#$reklambild2 = "2.png"
+$SignatureName = "EmailSignature"
 
 
 $Filter = "(&(objectCategory=User)(samAccountName=$UserName))"
 $Searcher = New-Object System.DirectoryServices.DirectorySearcher
 $Searcher.Filter = $Filter
 $ADUserPath = $Searcher.FindOne()
+if (-not $ADUserPath) {
+    throw "No Active Directory user was found for '$UserName'."
+}
+
 $ADUser = $ADUserPath.GetDirectoryEntry()
 $ADDisplayName = $ADUser.DisplayName
 $aduserFIRST = $aduser.givenname
@@ -337,24 +338,83 @@ $ExtraPic += @"
 "@
 }
 
-#Create the actuall file
-#Create the actuall file
-if (!(Test-Path -Path $env:APPDATA\microsoft\signatures)){ mkdir $env:APPDATA\microsoft\signatures }
-Copy-Item -Path "$PSScriptRoot\$Logo" -Destination $env:APPDATA\microsoft\signatures -Force
-Copy-Item -Path "$PSScriptRoot\pictures\$reklambild1" -Destination $env:APPDATA\microsoft\signatures -Force
-Copy-Item -Path "$PSScriptRoot\pictures\$reklambild2" -Destination $env:APPDATA\microsoft\signatures -Force
+$GivenName = [string]$ADUser.givenName
+$Surname = [string]$ADUser.sn
+$Initials = ""
+if ($GivenName) { $Initials += $GivenName.Substring(0, 1) }
+if ($Surname) { $Initials += $Surname.Substring(0, 1) }
 
-if (!(Test-Path -Path $env:APPDATA\microsoft\signaturer)){ mkdir $env:APPDATA\microsoft\signaturer }
-Copy-Item -Path "$PSScriptRoot\$Logo" -Destination $env:APPDATA\microsoft\signaturer -Force
-Copy-Item -Path "$PSScriptRoot\pictures\$reklambild1" -Destination $env:APPDATA\microsoft\signaturer -Force
-Copy-Item -Path "$PSScriptRoot\pictures\$reklambild2" -Destination $env:APPDATA\microsoft\signaturer -Force
+$HtmlDisplayName = [System.Net.WebUtility]::HtmlEncode([string]$ADDisplayName)
+$HtmlTitle = [System.Net.WebUtility]::HtmlEncode([string]$ADTitle)
+$HtmlEmail = [System.Net.WebUtility]::HtmlEncode([string]$ADemail)
+$HtmlInitials = [System.Net.WebUtility]::HtmlEncode($Initials)
+
+$Html = @"
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+</head>
+<body style="margin:0; padding:24px; background-color:#ffffff;">
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse; font-family:Arial, Helvetica, sans-serif; color:#333333;">
+  <tr>
+    <td valign="top" style="padding:0 16px 0 0;">
+      <table cellpadding="0" cellspacing="0" border="0" role="presentation">
+        <tr>
+          <td width="64" height="64" align="center" valign="middle" bgcolor="#5B3FA8" style="width:64px; height:64px; background-color:#5B3FA8; border-radius:32px; color:#ffffff; font-size:24px; font-weight:bold; font-family:Arial, Helvetica, sans-serif;">
+            $HtmlInitials
+          </td>
+        </tr>
+      </table>
+    </td>
+    <td width="2" bgcolor="#5B3FA8" style="width:2px; background-color:#5B3FA8; font-size:1px; line-height:1px;">&nbsp;</td>
+    <td valign="top" style="padding:0 0 0 16px;">
+      <p style="margin:0; font-size:18px; font-weight:bold; color:#222222;">$HtmlDisplayName</p>
+      <p style="margin:2px 0 10px 0; font-size:13px; color:#5B3FA8;">$HtmlTitle</p>
+      <p style="margin:0 0 4px 0; font-size:13px;">
+        <span style="color:#777777;">Email:</span>
+        <a href="mailto:$HtmlEmail" style="color:#333333; text-decoration:none;">$HtmlEmail</a>
+      </p>
+      <p style="margin:0 0 12px 0; font-size:13px;">
+        <span style="color:#777777;">Web:</span>
+        <a href="https://sburbo42.github.io/" style="color:#333333; text-decoration:none;">sburbo42.github.io</a>
+      </p>
+      <table cellpadding="0" cellspacing="0" border="0" role="presentation">
+        <tr>
+          <td bgcolor="#5B3FA8" style="background-color:#5B3FA8; border-radius:4px; padding:7px 14px;">
+            <a href="https://sburbo42.github.io/" style="color:#ffffff; font-size:12px; font-weight:bold; text-decoration:none; font-family:Arial, Helvetica, sans-serif;">View Portfolio</a>
+          </td>
+          <td width="8" style="width:8px; font-size:1px;">&nbsp;</td>
+          <td bgcolor="#ffffff" style="background-color:#ffffff; border:1px solid #5B3FA8; border-radius:4px; padding:6px 13px;">
+            <a href="https://github.com/sburbo42" style="color:#5B3FA8; font-size:12px; font-weight:bold; text-decoration:none; font-family:Arial, Helvetica, sans-serif;">GitHub</a>
+          </td>
+          <td width="8" style="width:8px; font-size:1px;">&nbsp;</td>
+          <td bgcolor="#ffffff" style="background-color:#ffffff; border:1px solid #5B3FA8; border-radius:4px; padding:6px 13px;">
+            <a href="https://www.linkedin.com/in/sburbo" style="color:#5B3FA8; font-size:12px; font-weight:bold; text-decoration:none; font-family:Arial, Helvetica, sans-serif;">LinkedIn</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
+"@
+
+$SignatureDirectories = @(
+    (Join-Path $env:APPDATA "Microsoft\Signatures"),
+    (Join-Path $env:APPDATA "Microsoft\Signaturer")
+)
+
+foreach ($SignatureDirectory in $SignatureDirectories) {
+    if (-not (Test-Path -Path $SignatureDirectory)) {
+        New-Item -Path $SignatureDirectory -ItemType Directory -Force | Out-Null
+    }
+
+    $SignaturePath = Join-Path $SignatureDirectory "$SignatureName.htm"
+    [System.IO.File]::WriteAllText($SignaturePath, $Html, [System.Text.Encoding]::UTF8)
+}
 
 $domaincheck = Test-NetConnection -ComputerName korsberga.local -WarningAction SilentlyContinue -InformationLevel Quiet
-
-
-$Html | Out-File "$env:APPDATA\microsoft\signatures\$SignatureName.htm" -Force
-$Html | Out-File "$env:APPDATA\microsoft\signaturer\$SignatureName.htm" -Force
-
 
 
 #Enforce embedded pictures in outlook
