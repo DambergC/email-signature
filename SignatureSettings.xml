@@ -32,5 +32,6 @@
   <Buttons>
     <Button><Name>Website</Name><Url>https://example.com/</Url></Button>
     <Button><Name>LinkedIn</Name><Url>https://www.linkedin.com/</Url></Button>
+	<Button><Name>LinkedIn</Name><Url>https://www.linkedin.com/</Url></Button>
   </Buttons>
 </SignatureSettings>
