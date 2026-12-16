@@ -53,6 +53,58 @@ try {
     }
     finally { Pop-Location }
 
+    $isolatedScript = Join-Path $temp 'Create-OutlookSignature.ps1'
+    Copy-Item -LiteralPath $script -Destination $isolatedScript
+    $config = [xml](Get-Content -LiteralPath $example -Raw)
+    $config.Save($configPath)
+    Push-Location $output
+    try { & $isolatedScript -ConfigPath $configPath -SkipRegistry }
+    finally { Pop-Location }
+    $defaultFile = Join-Path $temp 'EmailSignature.htm'
+    Assert (Test-Path -LiteralPath $defaultFile) 'Default output was not written beside the script.'
+    Remove-Item -LiteralPath $defaultFile
+    [void]$config.SignatureSettings.RemoveChild($config.SignatureSettings.Output)
+    $config.Save($configPath)
+    & $isolatedScript -ConfigPath $configPath -SkipRegistry
+    Assert (Test-Path -LiteralPath $defaultFile) 'Missing Output should default to the script directory.'
+
+    $config = [xml](Get-Content -LiteralPath $example -Raw)
+    $config.SignatureSettings.Output.Location = 'Custom'
+    $config.SignatureSettings.Output.CustomPath = 'custom/relative'
+    $config.Save($configPath)
+    Push-Location $output
+    try { & $isolatedScript -ConfigPath $configPath -SkipRegistry }
+    finally { Pop-Location }
+    Assert (Test-Path -LiteralPath (Join-Path $temp 'custom/relative/EmailSignature.htm')) 'Relative custom path should be resolved against the script directory.'
+    $custom = Join-Path $temp 'absolute-custom'
+    $config.SignatureSettings.Output.CustomPath = $custom
+    $config.Save($configPath)
+    & $isolatedScript -ConfigPath $configPath -SkipRegistry
+    Assert (Test-Path -LiteralPath (Join-Path $custom 'EmailSignature.htm')) 'Absolute custom path was not respected.'
+    $config.SignatureSettings.Output.CustomPath = ''
+    $config.Save($configPath)
+    Assert-Throws { & $isolatedScript -ConfigPath $configPath -SkipRegistry } "'Output.CustomPath' is required"
+    $override = Join-Path $temp 'override'
+    & $isolatedScript -ConfigPath $configPath -OutputDirectory $override -SkipRegistry
+    Assert (Test-Path -LiteralPath (Join-Path $override 'EmailSignature.htm')) 'OutputDirectory should override XML output settings.'
+    $config.SignatureSettings.Output.Location = 'Invalid'
+    $config.Save($configPath)
+    Assert-Throws { & $isolatedScript -ConfigPath $configPath -SkipRegistry } 'Output.Location must be'
+
+    $config.SignatureSettings.Output.Location = 'Outlook'
+    $config.Save($configPath)
+    $originalAppData = $env:APPDATA
+    try {
+        $env:APPDATA = Join-Path $temp 'profile'
+        & $isolatedScript -ConfigPath $configPath -SkipRegistry
+        foreach ($folder in @('Signatures', 'Signaturer')) {
+            Assert (Test-Path -LiteralPath (Join-Path $env:APPDATA "Microsoft/$folder/EmailSignature.htm")) "Outlook output missing from $folder."
+        }
+        $env:APPDATA = ''
+        Assert-Throws { & $isolatedScript -ConfigPath $configPath -SkipRegistry } 'APPDATA is not set'
+    }
+    finally { $env:APPDATA = $originalAppData }
+
     $config = [xml](Get-Content -LiteralPath $example -Raw)
     $config.SignatureSettings.Mode = 'Unknown'
     $config.Save($configPath)

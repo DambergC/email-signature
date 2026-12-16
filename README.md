@@ -80,16 +80,25 @@ Paste the resulting text into `Avatar/EncryptedLogo` and set `Avatar/Type` to
 CurrentUser-protected image bytes, not a portable encryption format: another
 user or computer normally cannot decrypt them. Create the encrypted value
 separately for each user. The generated signature also stores the decrypted
-image in its Outlook signature assets folder so Outlook can include it in
+image in its signature assets folder so Outlook can include it in
 outgoing messages; encryption does not conceal it from recipients.
 
-The script writes `EmailSignature.htm` (or the configured signature name) to
-both `%APPDATA%\Microsoft\Signatures` and `%APPDATA%\Microsoft\Signaturer`,
-along with any logo assets, and enables Outlook 2013/2016's **Send Pictures With
-Document** setting for the current user. Select the signature in classic
-Outlook's signature settings; the script does not make it the default. New
-Outlook and Outlook on the web do not use these local signature files.
+The XML `Output/Location` controls where the script writes `EmailSignature.htm`
+(or the configured signature name) and any logo assets:
+
+- `Script` (the default, including when `Output` is absent): the script's folder.
+- `Outlook`: both `%APPDATA%\Microsoft\Signatures` and
+  `%APPDATA%\Microsoft\Signaturer` in the current user's profile.
+- `Custom`: the directory in `Output/CustomPath`. Relative paths are resolved
+  against the script's folder; directories are created if needed.
+
+The script also enables Outlook 2013/2016's **Send Pictures With Document**
+setting for the current user unless `-SkipRegistry` is used. Select the
+signature in classic Outlook's signature settings; the script does not make it
+the default. New Outlook and Outlook on the web do not use these local signature
+files.
 
 Use `-ConfigPath` to select another XML file. For a preview or automated test,
-use `-OutputDirectory <path> -SkipRegistry` to write to a single directory
-without changing the registry.
+use `-OutputDirectory <path> -SkipRegistry` to override the XML location and
+write to a single directory without changing the registry. A relative
+`-OutputDirectory` is resolved against the current working directory.
